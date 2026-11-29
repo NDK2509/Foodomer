@@ -5,6 +5,16 @@ plugins {
     id 'com.google.devtools.ksp'
 }
 
+def releaseKeystoreProps = new Properties()
+def releaseKeystoreFile = rootProject.file('keystore.properties')
+if (releaseKeystoreFile.exists()) {
+    releaseKeystoreFile.withInputStream { releaseKeystoreProps.load(it) }
+}
+def releaseStoreFilePath = releaseKeystoreProps.getProperty('storeFile') ?: System.getenv('KEYSTORE_FILE')
+def releaseStorePassword = releaseKeystoreProps.getProperty('storePassword') ?: System.getenv('KEYSTORE_PASSWORD')
+def releaseKeyAlias = releaseKeystoreProps.getProperty('keyAlias') ?: System.getenv('KEY_ALIAS')
+def releaseKeyPassword = releaseKeystoreProps.getProperty('keyPassword') ?: System.getenv('KEY_PASSWORD')
+
 android {
     namespace 'com.example.foodomer'
     compileSdk 36
@@ -19,8 +29,20 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseStoreFilePath && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+            release {
+                storeFile rootProject.file(releaseStoreFilePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig signingConfigs.findByName('release') ?: signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

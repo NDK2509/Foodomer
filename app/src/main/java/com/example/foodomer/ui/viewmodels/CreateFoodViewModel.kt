@@ -179,6 +179,11 @@ class CreateFoodViewModel(
         _uiState.update { it.copy(existingImgUri = uriString, imageError = null) }
     }
 
+    fun clearImage() {
+        _imgUri.value = null
+        _uiState.update { it.copy(existingImgUri = "", imageError = null) }
+    }
+
     fun saveFood(saveImage: suspend (Uri) -> String?) {
         val current = _uiState.value
         if (current.isSaving) return
@@ -198,14 +203,10 @@ class CreateFoodViewModel(
             else -> null
         }
         val categoryError = if (current.categoryId == null) "Please select a category" else null
-        val imageError = if (pickedUri == null && current.existingImgUri.isBlank()) {
-            "Please choose a food image"
-        } else null
 
         if (nameError != null ||
             priceError != null ||
-            categoryError != null ||
-            imageError != null
+            categoryError != null
         ) {
             _uiState.update {
                 it.copy(
@@ -213,10 +214,10 @@ class CreateFoodViewModel(
                     priceError = priceError,
                     categoryError = categoryError,
                     descriptionError = null,
-                    imageError = imageError
+                    imageError = null
                 )
             }
-            val toastMessage = priceError ?: categoryError ?: imageError ?: "Please fill all required fields!"
+            val toastMessage = priceError ?: categoryError ?: "Please fill all required fields!"
             viewModelScope.launch {
                 _events.send(CreateFoodEvent.Error(toastMessage))
             }

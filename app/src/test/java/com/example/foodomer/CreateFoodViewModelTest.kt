@@ -117,7 +117,7 @@ class CreateFoodViewModelTest {
         advanceUntilIdle()
 
         assertNotNull(viewModel.uiState.value.categoryError)
-        assertNotNull(viewModel.uiState.value.imageError)
+        assertNull(viewModel.uiState.value.imageError)
         assertTrue(foodDao.items.value.isEmpty())
         assertTrue(viewModel.events.first() is CreateFoodEvent.Error)
     }
@@ -253,5 +253,58 @@ class CreateFoodViewModelTest {
         assertEquals(1, foodDao.items.value.size)
         assertEquals("", foodDao.items.value.first().description)
         assertEquals(CreateFoodEvent.Saved("Banh Mi", isEdit = false), viewModel.events.first())
+    }
+
+    @Test
+    fun saveFood_withoutImage_succeedsWithDefaultEmptyImage() = runTest(testDispatcher) {
+        val foodDao = FakeFoodDAO()
+        val categoryDao = FakeCategoryDAO(listOf(Category(1, "Lunch", "Midday")))
+        val viewModel = CreateFoodViewModel(
+            FoodRepository(foodDao, testDispatcher),
+            CategoryRepository(categoryDao, testDispatcher)
+        )
+
+        viewModel.setName("Bun Bo Hue")
+        viewModel.setPrice("60000")
+        viewModel.setCategoryId(1)
+        viewModel.saveFood { _: Uri -> null }
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.imageError)
+        assertEquals(1, foodDao.items.value.size)
+        assertEquals("", foodDao.items.value.first().img)
+        assertEquals(CreateFoodEvent.Saved("Bun Bo Hue", isEdit = false), viewModel.events.first())
+    }
+
+    @Test
+    fun clearImage_inEditMode_removesExistingPhotoAndSavesBlankImg() = runTest(testDispatcher) {
+        val foodDao = FakeFoodDAO()
+        foodDao.insert(
+            Food(
+                id = 9,
+                categoryId = 1,
+                name = "Com Tam",
+                price = 50000,
+                img = "file:///old.jpg",
+                description = ""
+            )
+        )
+        val categoryDao = FakeCategoryDAO(listOf(Category(1, "Rice", "Rice bowls")))
+        val viewModel = CreateFoodViewModel(
+            FoodRepository(foodDao, testDispatcher),
+            CategoryRepository(categoryDao, testDispatcher)
+        )
+
+        viewModel.loadFood(9)
+        advanceUntilIdle()
+        assertEquals("file:///old.jpg", viewModel.uiState.value.existingImgUri)
+
+        viewModel.clearImage()
+        viewModel.saveFood { _: Uri -> null }
+        advanceUntilIdle()
+
+        val updated = foodDao.items.value.first()
+        assertEquals("", updated.img)
+        assertEquals(CreateFoodEvent.Saved("Com Tam", isEdit = true), viewModel.events.first())
     }
 }

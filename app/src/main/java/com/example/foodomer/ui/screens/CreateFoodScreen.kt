@@ -220,9 +220,10 @@ fun CreateFoodScreen(
                                 ImageSelector(
                                     uri = imgUri,
                                     existingUriString = uiState.existingImgUri,
-                                    width = 128.dp,
+                                    width = 148.dp,
                                     isError = uiState.imageError != null,
-                                    onSelected = viewModel::setImgUri
+                                    onSelected = viewModel::setImgUri,
+                                    onClear = viewModel::clearImage
                                 )
                                 uiState.imageError?.let { error ->
                                     Spacer(Modifier.height(6.dp))

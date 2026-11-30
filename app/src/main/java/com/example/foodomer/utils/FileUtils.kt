@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Environment
+import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -151,4 +152,20 @@ fun deleteImageByUri(uriStr: String?): Boolean {
     } catch (_: Exception) {
         false
     }
+}
+
+/**
+ * Creates a temporary FileProvider content URI in app cache for direct camera capture.
+ */
+fun createTempCameraPhotoUri(context: Context): Uri {
+    val captureDir = File(context.cacheDir, "camera_captures")
+    if (!captureDir.exists()) {
+        captureDir.mkdirs()
+    }
+    val photoFile = File(captureDir, "camera-${System.currentTimeMillis()}.jpg")
+    return FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        photoFile
+    )
 }

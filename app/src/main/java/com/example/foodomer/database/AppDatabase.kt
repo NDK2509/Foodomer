@@ -17,7 +17,7 @@ import com.example.foodomer.database.entities.History
 
 @Database(
     entities = [Category::class, Food::class, History::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(FoodTypeConverters::class)
@@ -43,6 +43,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE categories ADD COLUMN icon TEXT NOT NULL DEFAULT 'utensils'")
+                db.execSQL("ALTER TABLE categories ADD COLUMN is_default INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE categories SET is_default = 1, icon = 'noodles' WHERE LOWER(TRIM(name)) = 'noodles'")
+                db.execSQL("UPDATE categories SET is_default = 1, icon = 'rice' WHERE LOWER(TRIM(name)) = 'rice'")
+                db.execSQL("UPDATE categories SET is_default = 1, icon = 'street_food' WHERE LOWER(TRIM(name)) = 'street food'")
+                db.execSQL("UPDATE categories SET is_default = 1, icon = 'dessert' WHERE LOWER(TRIM(name)) = 'drinks & desserts'")
+            }
+        }
+
         @Volatile
         private var Instance: AppDatabase? = null
 
@@ -50,7 +61,7 @@ abstract class AppDatabase : RoomDatabase() {
             val appContext = context.applicationContext
             return Instance ?: synchronized(this) {
                 Room.databaseBuilder(appContext, AppDatabase::class.java, "FoodomerDB")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .addCallback(SampleDataSeeder.callback(appContext))
                     .build()
                     .also { Instance = it }

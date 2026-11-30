@@ -45,6 +45,7 @@ import com.example.foodomer.ui.screens.MapScreen
 import com.example.foodomer.ui.screens.QrScannerScreen
 import com.example.foodomer.ui.screens.RandomHistoryScreen
 import com.example.foodomer.ui.screens.RandomizerScreen
+import com.example.foodomer.ui.screens.SettingsScreen
 import com.example.foodomer.ui.screens.TournamentScreen
 import com.example.foodomer.ui.screens.WelcomeScreen
 import com.example.foodomer.ui.theme.DEFAULT_PADDING
@@ -114,6 +115,7 @@ fun MainNavigation(
         currentRoute == Destinations.QrScanner.route -> false
         currentRoute.startsWith(Destinations.Map.route) -> false
         currentRoute == Destinations.Tournament.route -> false
+        currentRoute == Destinations.Settings.route -> false
         else -> true
     }
 
@@ -237,6 +239,9 @@ fun MainNavigation(
                     }
                     composable(Destinations.Tournament.route) {
                         TournamentScreen(navController)
+                    }
+                    composable(Destinations.Settings.route) {
+                        SettingsScreen(navController)
                     }
                 }
 

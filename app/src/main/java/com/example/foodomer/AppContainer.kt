@@ -15,10 +15,14 @@ interface IAppContainer {
     val historyRepository: HistoryRepository
     val importFoodUseCase: ImportFoodUseCase
     val nfcShareManager: NfcShareManager
+    val runInTransaction: suspend (suspend () -> Unit) -> Unit
 }
 
 class AppContainer(context: Context) : IAppContainer {
     private val appDB = AppDatabase.getInstance(context)
+    override val runInTransaction: suspend (suspend () -> Unit) -> Unit = { block ->
+        appDB.withTransaction { block() }
+    }
     override val foodRepository by lazy {
         FoodRepository(appDB.foodDAO())
     }

@@ -16,5 +16,9 @@ data class Category(
     @ColumnInfo(name = "created_at")
     val createdAt: Long = now().time,
     @ColumnInfo(name = "updated_at")
-    val updatedAt: Long? = null
+    val updatedAt: Long? = null,
+    @ColumnInfo(name = "icon", defaultValue = "utensils")
+    val icon: String = "utensils",
+    @ColumnInfo(name = "is_default", defaultValue = "0")
+    val isDefault: Boolean = false
 )

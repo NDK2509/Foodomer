@@ -46,4 +46,8 @@ class FoodRepository(
         val food = foodDAO.getById(id).firstOrNull() ?: return@withContext
         foodDAO.softDelete(food.id)
     }
+
+    suspend fun deleteAll() = withContext(ioDispatcher) {
+        foodDAO.deleteAll()
+    }
 }

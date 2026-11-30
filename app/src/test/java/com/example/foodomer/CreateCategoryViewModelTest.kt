@@ -51,7 +51,13 @@ class CreateCategoryViewModelTest {
         }
 
         override suspend fun softDelete(id: Int) {
-            items.value = items.value.map { if (it.id == id) it.copy(deleted = true) else it }
+            items.value = items.value.map {
+                if (it.id == id && !it.isDefault) it.copy(deleted = true) else it
+            }
+        }
+
+        override suspend fun deleteAllCustom() {
+            items.value = items.value.filter { it.isDefault }
         }
 
         override suspend fun existsFoodsInCategory(categoryId: Int): Boolean = false
@@ -77,7 +83,7 @@ class CreateCategoryViewModelTest {
     }
 
     @Test
-    fun save_withBlankFields_setsValidationErrorsAndEmitsError() = runTest(testDispatcher) {
+    fun save_withBlankName_setsNameValidationErrorAndEmitsError() = runTest(testDispatcher) {
         val dao = FakeCategoryDAO()
         val viewModel = CreateCategoryViewModel(CategoryRepository(dao, testDispatcher))
 
@@ -86,7 +92,7 @@ class CreateCategoryViewModelTest {
 
         val state = viewModel.uiState.value
         assertNotNull(state.nameError)
-        assertNotNull(state.descriptionError)
+        assertNull(state.descriptionError)
         assertTrue(dao.items.value.isEmpty())
 
         val event = viewModel.events.first()
@@ -94,19 +100,21 @@ class CreateCategoryViewModelTest {
     }
 
     @Test
-    fun save_withValidInput_capitalizesNameInsertsCategoryAndEmitsSaved() = runTest(testDispatcher) {
+    fun save_withValidInputAndIcon_persistsIconAndCustomFlag() = runTest(testDispatcher) {
         val dao = FakeCategoryDAO()
         val viewModel = CreateCategoryViewModel(CategoryRepository(dao, testDispatcher))
 
         viewModel.setName("  morning   breakfast ")
-        viewModel.setDescription("  Quick meals before work  ")
+        viewModel.setIconKey("coffee")
         viewModel.save()
         advanceUntilIdle()
 
         assertEquals(1, dao.items.value.size)
         val saved = dao.items.value.first()
         assertEquals("Morning Breakfast", saved.name)
-        assertEquals("Quick meals before work", saved.description)
+        assertEquals("", saved.description)
+        assertEquals("coffee", saved.icon)
+        assertEquals(false, saved.isDefault)
 
         val event = viewModel.events.first()
         assertEquals(CreateCategoryEvent.Saved("Morning Breakfast"), event)

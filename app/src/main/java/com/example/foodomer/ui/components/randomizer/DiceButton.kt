@@ -10,6 +10,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -17,6 +19,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,29 +41,53 @@ import com.example.foodomer.utils.shadow
 @Composable
 fun DiceButton(
     modifier: Modifier = Modifier,
-    size: Dp = 80.dp,
+    size: Dp = 74.dp,
     isSpinning: Boolean = false,
     onClick: () -> Unit = {}
 ) {
-    val spinAngle = if (isSpinning) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val spinAngle: Float
+    val haloScale: Float
+    if (isSpinning) {
         val infiniteTransition = rememberInfiniteTransition(label = "diceSpin")
         val angle by infiniteTransition.animateFloat(
             initialValue = 0f,
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 550, easing = LinearEasing),
+                animation = tween(durationMillis = 500, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart
             ),
             label = "diceAngle"
         )
-        angle
+        val pulse by infiniteTransition.animateFloat(
+            initialValue = 0.96f,
+            targetValue = 1.08f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 480),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "diceHaloPulse"
+        )
+        spinAngle = angle
+        haloScale = pulse
     } else {
-        0f
+        spinAngle = 0f
+        haloScale = 1f
     }
 
+    val targetScale = when {
+        isPressed -> 0.90f
+        isSpinning -> 0.94f
+        else -> 1f
+    }
     val scale by animateFloatAsState(
-        targetValue = if (isSpinning) 0.92f else 1f,
-        animationSpec = spring(),
+        targetValue = targetScale,
+        animationSpec = spring(
+            dampingRatio = 0.65f,
+            stiffness = 450f
+        ),
         label = "diceScale"
     )
     val primaryColor = MaterialTheme.colors.primary
@@ -71,29 +98,42 @@ fun DiceButton(
 
     Box(
         modifier = modifier
-            .size(size + 16.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(CircleShape)
-            .background(primaryColor.copy(alpha = 0.14f)),
+            .size(size + 16.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
+                .size(size + 16.dp)
+                .graphicsLayer {
+                    scaleX = haloScale
+                    scaleY = haloScale
+                }
+                .clip(CircleShape)
+                .background(primaryColor.copy(alpha = if (isSpinning) 0.22f else 0.14f))
+        )
+
+        Box(
+            modifier = Modifier
                 .size(size)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
                 .shadow(
-                    color = primaryColor.copy(alpha = 0.38f),
+                    color = primaryColor.copy(alpha = 0.42f),
                     offsetX = 0.dp,
                     offsetY = 6.dp,
-                    blurRadius = 16.dp,
+                    blurRadius = 18.dp,
                     borderRadius = with(LocalDensity.current) { (size / 2).toPx() }
                 )
                 .clip(CircleShape)
                 .background(gradientBrush)
                 .semantics { role = Role.Button }
-                .clickable(onClick = onClick),
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(

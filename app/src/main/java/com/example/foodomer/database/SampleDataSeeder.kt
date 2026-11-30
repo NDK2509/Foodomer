@@ -13,6 +13,36 @@ object SampleDataSeeder {
 
     private const val PREFS_NAME = "foodomer_seed_prefs"
     private const val KEY_SEEDED_V1 = "sample_data_seeded_v1"
+    private const val KEY_REPAIRED_URIS_V2 = "sample_data_repaired_uris_v2"
+
+    private data class DefaultCategorySpec(
+        val name: String,
+        val description: String,
+        val icon: String
+    )
+
+    private val defaultCategorySpecs = listOf(
+        DefaultCategorySpec(
+            name = "Noodles",
+            description = "Hot broths, pho, ramen, and stir-fried noodles",
+            icon = "noodles"
+        ),
+        DefaultCategorySpec(
+            name = "Rice",
+            description = "Broken rice, rice bowls, and comfort plates",
+            icon = "rice"
+        ),
+        DefaultCategorySpec(
+            name = "Street Food",
+            description = "Quick local bites, dumplings, and snacks",
+            icon = "street_food"
+        ),
+        DefaultCategorySpec(
+            name = "Drinks & Desserts",
+            description = "Fresh fruit bowls, coffee, and sweet treats",
+            icon = "dessert"
+        )
+    )
 
     fun callback(context: Context): RoomDatabase.Callback {
         val appContext = context.applicationContext
@@ -20,6 +50,8 @@ object SampleDataSeeder {
             override fun onOpen(db: SupportSQLiteDatabase) {
                 super.onOpen(db)
                 seedIfEmpty(appContext, db)
+                ensureDefaultCategories(db)
+                repairNumericSampleUrisIfNeeded(appContext, db)
             }
         }
     }
@@ -36,32 +68,39 @@ object SampleDataSeeder {
 
         val now = System.currentTimeMillis()
         val converters = FoodTypeConverters()
-        val pkg = context.packageName
 
         db.beginTransaction()
         try {
             val noodlesId = insertCategory(
                 db = db,
-                name = "Noodles",
-                description = "Hot broths, pho, ramen, and stir-fried noodles",
+                name = defaultCategorySpecs[0].name,
+                description = defaultCategorySpecs[0].description,
+                icon = defaultCategorySpecs[0].icon,
+                isDefault = true,
                 createdAt = now - 5_000L
             )
             val riceId = insertCategory(
                 db = db,
-                name = "Rice",
-                description = "Broken rice, rice bowls, and comfort plates",
+                name = defaultCategorySpecs[1].name,
+                description = defaultCategorySpecs[1].description,
+                icon = defaultCategorySpecs[1].icon,
+                isDefault = true,
                 createdAt = now - 4_000L
             )
             val streetFoodId = insertCategory(
                 db = db,
-                name = "Street Food",
-                description = "Quick local bites, dumplings, and snacks",
+                name = defaultCategorySpecs[2].name,
+                description = defaultCategorySpecs[2].description,
+                icon = defaultCategorySpecs[2].icon,
+                isDefault = true,
                 createdAt = now - 3_000L
             )
             val dessertsId = insertCategory(
                 db = db,
-                name = "Drinks & Desserts",
-                description = "Fresh fruit bowls, coffee, and sweet treats",
+                name = defaultCategorySpecs[3].name,
+                description = defaultCategorySpecs[3].description,
+                icon = defaultCategorySpecs[3].icon,
+                isDefault = true,
                 createdAt = now - 2_000L
             )
 
@@ -70,7 +109,7 @@ object SampleDataSeeder {
                 categoryId = noodlesId,
                 name = "Pho Bo Dac Biet",
                 price = 65_000,
-                img = drawableUri(pkg, R.drawable.noodle_1),
+                img = drawableUri(context, R.drawable.noodle_1),
                 description = "Rich 12-hour beef broth with brisket and rare beef",
                 restaurantName = "Pho Hoa Pasteur",
                 address = "260C Pasteur, District 3",
@@ -84,7 +123,7 @@ object SampleDataSeeder {
                 categoryId = riceId,
                 name = "Com Tam Suon Bi Cha",
                 price = 55_000,
-                img = drawableUri(pkg, R.drawable.ribs_dish),
+                img = drawableUri(context, R.drawable.ribs_dish),
                 description = "Charcoal-grilled pork chop with steamed egg meatloaf",
                 restaurantName = "Com Tam Ba Ghien",
                 address = "84 Dang Van Ngu, Phu Nhuan",
@@ -98,7 +137,7 @@ object SampleDataSeeder {
                 categoryId = noodlesId,
                 name = "Mi Tom Hai San",
                 price = 48_000,
-                img = drawableUri(pkg, R.drawable.instant_noodle_with_shrimp),
+                img = drawableUri(context, R.drawable.instant_noodle_with_shrimp),
                 description = "Spicy shrimp noodle soup with fresh lime and chili",
                 restaurantName = "Quan Mi Cay Seoul",
                 address = "142 Nguyen Gia Tri, Binh Thanh",
@@ -112,7 +151,7 @@ object SampleDataSeeder {
                 categoryId = streetFoodId,
                 name = "Ha Cao Hap",
                 price = 35_000,
-                img = drawableUri(pkg, R.drawable.dumpling),
+                img = drawableUri(context, R.drawable.dumpling),
                 description = "Steamed shrimp dumplings with soy chili sauce",
                 restaurantName = "Ben Thanh Food Alley",
                 address = "Le Loi, District 1",
@@ -126,7 +165,7 @@ object SampleDataSeeder {
                 categoryId = riceId,
                 name = "Shrimp Avocado Salad",
                 price = 78_000,
-                img = drawableUri(pkg, R.drawable.shrimp_salad),
+                img = drawableUri(context, R.drawable.shrimp_salad),
                 description = "Light protein bowl with citrus dressing",
                 restaurantName = "The Green Bowl",
                 address = "38 Thao Dien, Thu Duc",
@@ -140,7 +179,7 @@ object SampleDataSeeder {
                 categoryId = dessertsId,
                 name = "Fresh Tropical Fruit Bowl",
                 price = 42_000,
-                img = drawableUri(pkg, R.drawable.fruit_salad),
+                img = drawableUri(context, R.drawable.fruit_salad),
                 description = "",
                 restaurantName = "Smoothie Corner",
                 address = "95 Nguyen Hue, District 1",
@@ -154,7 +193,7 @@ object SampleDataSeeder {
                 categoryId = riceId,
                 name = "Com Ga Hoi An",
                 price = 52_000,
-                img = drawableUri(pkg, R.drawable.rice),
+                img = drawableUri(context, R.drawable.rice),
                 description = "Turmeric rice with shredded chicken and Vietnamese herbs",
                 restaurantName = "Com Ga Thuong Hai",
                 address = "21 Vo Van Tan, District 3",
@@ -168,7 +207,7 @@ object SampleDataSeeder {
                 categoryId = streetFoodId,
                 name = "Chef's Daily Plate",
                 price = 45_000,
-                img = drawableUri(pkg, R.drawable.plate),
+                img = drawableUri(context, R.drawable.plate),
                 description = "Rotating lunch plate with house soup",
                 restaurantName = "Bistro Saigon",
                 address = "120 Ly Tu Trong, District 1",
@@ -185,7 +224,96 @@ object SampleDataSeeder {
             insertHistory(db, fruitId, now - 2 * oneDayMs)
 
             db.setTransactionSuccessful()
-            prefs.edit().putBoolean(KEY_SEEDED_V1, true).apply()
+            prefs.edit()
+                .putBoolean(KEY_SEEDED_V1, true)
+                .putBoolean(KEY_REPAIRED_URIS_V2, true)
+                .apply()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun repairNumericSampleUrisIfNeeded(context: Context, db: SupportSQLiteDatabase) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_REPAIRED_URIS_V2, false)) return
+
+        val sampleDrawables = mapOf(
+            "Pho Bo Dac Biet" to R.drawable.noodle_1,
+            "Com Tam Suon Bi Cha" to R.drawable.ribs_dish,
+            "Mi Tom Hai San" to R.drawable.instant_noodle_with_shrimp,
+            "Ha Cao Hap" to R.drawable.dumpling,
+            "Shrimp Avocado Salad" to R.drawable.shrimp_salad,
+            "Fresh Tropical Fruit Bowl" to R.drawable.fruit_salad,
+            "Com Ga Hoi An" to R.drawable.rice,
+            "Chef's Daily Plate" to R.drawable.plate
+        )
+        val numericPrefix = "android.resource://${context.packageName}/"
+
+        db.beginTransaction()
+        try {
+            sampleDrawables.forEach { (foodName, resId) ->
+                val stableUri = drawableUri(context, resId)
+                val values = ContentValues().apply {
+                    put("img", stableUri)
+                }
+                db.update(
+                    "foods",
+                    SQLiteDatabase.CONFLICT_ABORT,
+                    values,
+                    "name = ? AND img LIKE ? AND img NOT LIKE ?",
+                    arrayOf(foodName, "$numericPrefix%", "${numericPrefix}drawable/%")
+                )
+            }
+            db.setTransactionSuccessful()
+            prefs.edit().putBoolean(KEY_REPAIRED_URIS_V2, true).apply()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    internal fun ensureDefaultCategories(db: SupportSQLiteDatabase) {
+        val now = System.currentTimeMillis()
+        db.beginTransaction()
+        try {
+            defaultCategorySpecs.forEachIndexed { index, spec ->
+                db.query(
+                    "SELECT id, is_deleted, is_default, icon FROM categories WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1",
+                    arrayOf(spec.name)
+                ).use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val id = cursor.getInt(0)
+                        val isDeleted = cursor.getInt(1) != 0
+                        val isDefault = cursor.getInt(2) != 0
+                        val currentIcon = cursor.getString(3)
+                        if (isDeleted || !isDefault || currentIcon == "utensils") {
+                            val values = ContentValues().apply {
+                                put("is_deleted", 0)
+                                put("is_default", 1)
+                                if (currentIcon.isNullOrBlank() || currentIcon == "utensils") {
+                                    put("icon", spec.icon)
+                                }
+                            }
+                            db.update(
+                                "categories",
+                                SQLiteDatabase.CONFLICT_ABORT,
+                                values,
+                                "id = ?",
+                                arrayOf(id.toString())
+                            )
+                        }
+                    } else {
+                        insertCategory(
+                            db = db,
+                            name = spec.name,
+                            description = spec.description,
+                            icon = spec.icon,
+                            isDefault = true,
+                            createdAt = now - (defaultCategorySpecs.size - index) * 1_000L
+                        )
+                    }
+                }
+            }
+            db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
@@ -201,6 +329,8 @@ object SampleDataSeeder {
         db: SupportSQLiteDatabase,
         name: String,
         description: String,
+        icon: String = "utensils",
+        isDefault: Boolean = false,
         createdAt: Long
     ): Long {
         val values = ContentValues().apply {
@@ -208,6 +338,8 @@ object SampleDataSeeder {
             put("description", description)
             put("is_deleted", 0)
             put("created_at", createdAt)
+            put("icon", icon)
+            put("is_default", if (isDefault) 1 else 0)
         }
         return db.insert("categories", SQLiteDatabase.CONFLICT_ABORT, values)
     }
@@ -251,7 +383,8 @@ object SampleDataSeeder {
         db.insert("history", SQLiteDatabase.CONFLICT_ABORT, values)
     }
 
-    private fun drawableUri(packageName: String, resId: Int): String {
-        return "android.resource://$packageName/$resId"
+    private fun drawableUri(context: Context, resId: Int): String {
+        val entryName = context.resources.getResourceEntryName(resId)
+        return "android.resource://${context.packageName}/drawable/$entryName"
     }
 }

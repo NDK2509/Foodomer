@@ -45,6 +45,11 @@ class CategoryRepository(
      */
     suspend fun deleteById(id: Int) = withContext(ioDispatcher) {
         val category = categoryDAO.getById(id).firstOrNull() ?: return@withContext
+        if (category.isDefault) return@withContext
         categoryDAO.softDelete(category.id)
+    }
+
+    suspend fun deleteAllCustom() = withContext(ioDispatcher) {
+        categoryDAO.deleteAllCustom()
     }
 }

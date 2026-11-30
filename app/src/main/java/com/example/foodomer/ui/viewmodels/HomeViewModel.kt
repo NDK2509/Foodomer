@@ -29,8 +29,6 @@ data class HomeUiState(
     val selectedCategoryId: Int? = null,
     val isDeleteDialogOpen: Boolean = false,
     val willDeleteFood: Food? = null,
-    val isDeleteCategoryDialogOpen: Boolean = false,
-    val willDeleteCategory: Category? = null,
     val isLoading: Boolean = true
 )
 
@@ -43,9 +41,7 @@ private data class HomeFilterState(
     val isSearchVisible: Boolean = false,
     val selectedCategoryId: Int? = null,
     val isDeleteDialogOpen: Boolean = false,
-    val willDeleteFood: Food? = null,
-    val isDeleteCategoryDialogOpen: Boolean = false,
-    val willDeleteCategory: Category? = null
+    val willDeleteFood: Food? = null
 )
 
 class HomeViewModel(
@@ -87,8 +83,6 @@ class HomeViewModel(
             selectedCategoryId = validCategoryId,
             isDeleteDialogOpen = filter.isDeleteDialogOpen,
             willDeleteFood = filter.willDeleteFood,
-            isDeleteCategoryDialogOpen = filter.isDeleteCategoryDialogOpen,
-            willDeleteCategory = filter.willDeleteCategory,
             isLoading = false
         )
     }.stateIn(
@@ -109,6 +103,10 @@ class HomeViewModel(
 
     fun setSearchQuery(query: String) {
         localState.update { it.copy(searchQuery = query) }
+    }
+
+    fun selectCategoryFilter(categoryId: Int?) {
+        localState.update { it.copy(selectedCategoryId = categoryId) }
     }
 
     fun toggleCategoryFilter(categoryId: Int) {
@@ -142,35 +140,6 @@ class HomeViewModel(
                 throw e
             } catch (_: Exception) {
                 _events.send(HomeEvent.Message("Could not remove food. Please try again."))
-            }
-        }
-    }
-
-    fun requestDeleteCategory(category: Category) {
-        localState.update { it.copy(willDeleteCategory = category, isDeleteCategoryDialogOpen = true) }
-    }
-
-    fun closeDeleteCategoryDialog() {
-        localState.update { it.copy(isDeleteCategoryDialogOpen = false, willDeleteCategory = null) }
-    }
-
-    fun confirmDeleteCategory() {
-        val target = localState.value.willDeleteCategory ?: return
-        viewModelScope.launch {
-            closeDeleteCategoryDialog()
-            try {
-                if (categoryRepository.existsFoodsInCategory(target.id)) {
-                    _events.send(
-                        HomeEvent.Message("Cannot delete '${target.name}' while it still has foods.")
-                    )
-                } else {
-                    categoryRepository.deleteById(target.id)
-                    _events.send(HomeEvent.Message("Removed '${target.name}' category."))
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                _events.send(HomeEvent.Message("Could not delete category. Please try again."))
             }
         }
     }

@@ -12,6 +12,7 @@ import com.example.foodomer.ui.viewmodels.HomeViewModel
 import com.example.foodomer.ui.viewmodels.MapViewModel
 import com.example.foodomer.ui.viewmodels.RandomHistoryViewModel
 import com.example.foodomer.ui.viewmodels.RandomizerViewModel
+import com.example.foodomer.ui.viewmodels.SettingsViewModel
 import com.example.foodomer.ui.viewmodels.ShareImportViewModel
 import com.example.foodomer.ui.viewmodels.TournamentViewModel
 
@@ -83,6 +84,16 @@ object AppViewModelProvider {
                 container.foodRepository,
                 container.categoryRepository,
                 container.historyRepository
+            )
+        }
+
+        initializer {
+            val container = getApplication().container
+            SettingsViewModel(
+                container.categoryRepository,
+                container.foodRepository,
+                container.historyRepository,
+                container.runInTransaction
             )
         }
     }

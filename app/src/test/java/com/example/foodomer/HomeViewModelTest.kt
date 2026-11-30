@@ -55,11 +55,11 @@ class HomeViewModelTest {
         override fun getAllWithCategory(): Flow<List<FoodWithCategory>> = MutableStateFlow(emptyList())
         override fun getWithCategoryById(id: Int): Flow<FoodWithCategory?> = MutableStateFlow(null)
         override suspend fun insertAndReturnId(food: Food): Long = food.id.toLong()
+        override suspend fun deleteAll() { items.value = emptyList() }
     }
 
     private class FakeCategoryDAO(
-        initial: List<Category> = emptyList(),
-        private val foodDao: FakeFoodDAO
+        initial: List<Category> = emptyList()
     ) : CategoryDAO {
         val items = MutableStateFlow(initial)
         override fun getAll(): Flow<List<Category>> = items.map { list -> list.filter { !it.deleted } }
@@ -68,10 +68,14 @@ class HomeViewModelTest {
         override suspend fun update(entity: Category) {}
         override suspend fun delete(entity: Category) {}
         override suspend fun softDelete(id: Int) {
-            items.value = items.value.map { if (it.id == id) it.copy(deleted = true) else it }
+            items.value = items.value.map {
+                if (it.id == id && !it.isDefault) it.copy(deleted = true) else it
+            }
         }
-        override suspend fun existsFoodsInCategory(categoryId: Int): Boolean =
-            foodDao.items.value.any { it.categoryId == categoryId && !it.deleted }
+        override suspend fun deleteAllCustom() {
+            items.value = items.value.filter { it.isDefault }
+        }
+        override suspend fun existsFoodsInCategory(categoryId: Int): Boolean = false
         override suspend fun findByNameIgnoreCase(name: String): Category? = null
         override suspend fun insertAndReturnId(category: Category): Long = category.id.toLong()
     }
@@ -100,14 +104,14 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun filters_softDeleteFood_andCategoryEmptyGuard_workCorrectly() = runTest(testDispatcher) {
+    fun filters_selectAll_andSoftDeleteFood_workCorrectly() = runTest(testDispatcher) {
         val cat1 = Category(1, "Breakfast", "Morning")
         val cat2 = Category(2, "Lunch", "Afternoon")
         val pho = Food(1, 1, "Pho Bo", 55000, "file:///pho.jpg", "Beef noodle soup")
         val bun = Food(2, 2, "Bun Cha", 45000, "file:///bun.jpg", "Grilled pork")
 
         val foodDao = FakeFoodDAO(listOf(pho, bun))
-        val categoryDao = FakeCategoryDAO(listOf(cat1, cat2), foodDao)
+        val categoryDao = FakeCategoryDAO(listOf(cat1, cat2))
         val historyDao = FakeHistoryDAO(listOf(FoodPickCount(1, 3), FoodPickCount(2, 1)))
 
         val viewModel = HomeViewModel(
@@ -132,19 +136,12 @@ class HomeViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf(pho), viewModel.uiState.value.foods)
 
-        // Category 1 still has active food 'pho', so deletion must be blocked with message.
-        viewModel.clearFilters()
-        viewModel.requestDeleteCategory(cat1)
+        viewModel.selectCategoryFilter(null)
         advanceUntilIdle()
-        viewModel.confirmDeleteCategory()
-        advanceUntilIdle()
-        assertEquals(2, viewModel.uiState.value.categories.size)
-        assertEquals(
-            HomeEvent.Message("Cannot delete 'Breakfast' while it still has foods."),
-            viewModel.events.first()
-        )
+        assertEquals(listOf(pho, bun), viewModel.uiState.value.foods)
+        assertNull(viewModel.uiState.value.selectedCategoryId)
 
-        // Now soft-delete 'pho' (cat1 becomes empty of active foods).
+        // Soft-delete 'pho'
         viewModel.requestDeleteFood(pho)
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.isDeleteDialogOpen)
@@ -156,14 +153,6 @@ class HomeViewModelTest {
         assertEquals(listOf(bun), viewModel.uiState.value.foods)
         assertTrue(foodDao.items.value.first { it.id == 1 }.deleted)
         assertEquals(HomeEvent.Message("Removed 'Pho Bo'."), viewModel.events.first())
-
-        // Now cat1 has no active foods, so deleting cat1 succeeds cleanly.
-        viewModel.requestDeleteCategory(cat1)
-        advanceUntilIdle()
-        viewModel.confirmDeleteCategory()
-        advanceUntilIdle()
-        assertEquals(listOf(cat2), viewModel.uiState.value.categories)
-        assertEquals(HomeEvent.Message("Removed 'Breakfast' category."), viewModel.events.first())
 
         collector.cancel()
     }

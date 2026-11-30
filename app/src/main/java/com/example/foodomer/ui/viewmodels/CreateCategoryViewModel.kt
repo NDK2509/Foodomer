@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.foodomer.database.entities.Category
 import com.example.foodomer.database.repositories.CategoryRepository
+import com.example.foodomer.ui.theme.CategoryIcon
 import com.example.foodomer.utils.capitalize
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -16,6 +17,7 @@ import kotlinx.coroutines.launch
 data class CategoryState(
     val name: String = "",
     val description: String = "",
+    val selectedIconKey: String = CategoryIcon.UTENSILS.key,
     val nameError: String? = null,
     val descriptionError: String? = null,
     val isSaving: Boolean = false
@@ -44,6 +46,10 @@ class CreateCategoryViewModel(
         _uiState.update { it.copy(description = description, descriptionError = null) }
     }
 
+    fun setIconKey(iconKey: String) {
+        _uiState.update { it.copy(selectedIconKey = CategoryIcon.fromKey(iconKey).key) }
+    }
+
     fun save() {
         val current = _uiState.value
         if (current.isSaving) return
@@ -51,17 +57,16 @@ class CreateCategoryViewModel(
         val trimmedName = current.name.trim()
         val trimmedDescription = current.description.trim()
         val nameError = if (trimmedName.isEmpty()) "Category name is required" else null
-        val descriptionError = if (trimmedDescription.isEmpty()) "Description is required" else null
 
-        if (nameError != null || descriptionError != null) {
+        if (nameError != null) {
             _uiState.update {
                 it.copy(
                     nameError = nameError,
-                    descriptionError = descriptionError
+                    descriptionError = null
                 )
             }
             viewModelScope.launch {
-                _events.send(CreateCategoryEvent.Error("Please fill all of the fields above!"))
+                _events.send(CreateCategoryEvent.Error("Please enter a category name."))
             }
             return
         }
@@ -79,17 +84,31 @@ class CreateCategoryViewModel(
 
         viewModelScope.launch {
             try {
+                val existing = categoryRepository.findByNameIgnoreCase(formattedName)
+                if (existing != null) {
+                    _uiState.update {
+                        it.copy(
+                            nameError = "Category '${existing.name}' already exists",
+                            isSaving = false
+                        )
+                    }
+                    _events.send(CreateCategoryEvent.Error("Category '${existing.name}' already exists."))
+                    return@launch
+                }
+
                 categoryRepository.insert(
                     Category(
                         name = formattedName,
-                        description = trimmedDescription
+                        description = trimmedDescription,
+                        icon = current.selectedIconKey,
+                        isDefault = false
                     )
                 )
                 _uiState.update { it.copy(isSaving = false) }
                 _events.send(CreateCategoryEvent.Saved(formattedName))
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 _uiState.update { it.copy(isSaving = false) }
                 _events.send(CreateCategoryEvent.Error("Could not save category. Please try again."))
             }

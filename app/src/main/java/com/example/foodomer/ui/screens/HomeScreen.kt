@@ -48,7 +48,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -150,6 +149,18 @@ fun HomeScreen(
                             borderColor = if (uiState.isSearchVisible) extendedColors.cardAccentBorder else extendedColors.cardBorder,
                             onClick = viewModel::toggleSearch
                         )
+                        HeaderIcon(
+                            resourceId = R.drawable.icon_settings,
+                            contentDescription = "Open settings",
+                            iconColor = MaterialTheme.colors.onBackground,
+                            containerColor = MaterialTheme.colors.surface,
+                            borderColor = extendedColors.cardBorder,
+                            onClick = {
+                                navController?.navigate(Destinations.Settings.route) {
+                                    launchSingleTop = true
+                                }
+                            }
+                        )
                     }
                 }
             )
@@ -197,13 +208,8 @@ fun HomeScreen(
             HorizontalCategoryList(
                 items = uiState.categories,
                 selectedCategoryId = uiState.selectedCategoryId,
-                onItemClick = { category -> viewModel.toggleCategoryFilter(category.id) },
-                onAddClick = {
-                    navController?.navigate(Destinations.CreateCategory.route) {
-                        launchSingleTop = true
-                    }
-                },
-                onDeleteItem = viewModel::requestDeleteCategory
+                onSelectAll = { viewModel.selectCategoryFilter(null) },
+                onItemClick = { category -> viewModel.toggleCategoryFilter(category.id) }
             )
 
             if (uiState.selectedCategoryId != null || uiState.searchQuery.isNotBlank()) {
@@ -353,50 +359,6 @@ fun HomeScreen(
                     fontSize = 12.sp
                 )
             }
-        }
-    }
-
-    // Confirm category deletion dialog
-    CommonDialog(
-        isOpen = uiState.isDeleteCategoryDialogOpen,
-        isDestructive = true,
-        onConfirm = viewModel::confirmDeleteCategory,
-        onDismiss = viewModel::closeDeleteCategoryDialog,
-        confirmText = {
-            Text(
-                text = "Delete",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colors.onError
-            )
-        }
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "Remove this category?",
-                color = MaterialTheme.colors.onSurface,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
-            uiState.willDeleteCategory?.name?.let { name ->
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = name,
-                    color = MaterialTheme.colors.primary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "Empty categories can be removed; history entries stay preserved.",
-                color = extendedColors.textSecondary,
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center
-            )
         }
     }
 }

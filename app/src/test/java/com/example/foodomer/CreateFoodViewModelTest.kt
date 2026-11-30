@@ -73,6 +73,8 @@ class CreateFoodViewModelTest {
         override fun getAllWithCategory(): Flow<List<FoodWithCategory>> = MutableStateFlow(emptyList())
 
         override fun getWithCategoryById(id: Int): Flow<FoodWithCategory?> = MutableStateFlow(null)
+
+        override suspend fun deleteAll() { items.value = emptyList() }
     }
 
     private class FakeCategoryDAO(initial: List<Category> = emptyList()) : CategoryDAO {
@@ -83,6 +85,7 @@ class CreateFoodViewModelTest {
         override suspend fun update(entity: Category) {}
         override suspend fun delete(entity: Category) {}
         override suspend fun softDelete(id: Int) {}
+        override suspend fun deleteAllCustom() {}
         override suspend fun existsFoodsInCategory(categoryId: Int): Boolean = false
         override suspend fun findByNameIgnoreCase(name: String): Category? = null
         override suspend fun insertAndReturnId(category: Category): Long = category.id.toLong()

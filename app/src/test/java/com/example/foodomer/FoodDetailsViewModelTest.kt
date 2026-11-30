@@ -42,6 +42,7 @@ class FoodDetailsViewModelTest {
         override fun getWithCategoryById(id: Int): Flow<FoodWithCategory?> =
             items.map { list -> list.find { it.food.id == id && !it.food.deleted } }
         override suspend fun insertAndReturnId(food: Food): Long = food.id.toLong()
+        override suspend fun deleteAll() {}
     }
 
     @Before

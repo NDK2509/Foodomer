@@ -32,4 +32,7 @@ interface FoodDAO : BaseDAO<Food, Int>, SoftDelete<Int> {
 
     @Insert
     suspend fun insertAndReturnId(food: Food): Long
+
+    @Query("DELETE FROM foods")
+    suspend fun deleteAll()
 }

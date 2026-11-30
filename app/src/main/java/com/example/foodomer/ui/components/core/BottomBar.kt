@@ -1,26 +1,29 @@
 package com.example.foodomer.ui.components.core
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,31 +33,31 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -74,7 +77,7 @@ data class BottomBarItemProps(
     val contentDescription: String
 )
 
-private val NAV_ICON_SIZE = 22.dp
+private val NAV_ICON_SIZE = 25.dp
 
 @Composable
 fun BottomBarItem(
@@ -84,15 +87,22 @@ fun BottomBarItem(
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
     val colors = FoodomerThemeTokens.colors
 
     val tint by animateColorAsState(
-        targetValue = if (isActive) MaterialTheme.colors.primary else colors.bottomBarInactive,
-        animationSpec = tween(durationMillis = 200),
+        targetValue = if (isActive) MaterialTheme.colors.onPrimary else colors.bottomBarInactive,
+        animationSpec = tween(durationMillis = 220),
         label = "bottomBarIconTint"
     )
+    val targetScale = when {
+        isPressed -> 0.88f
+        isActive -> 1.12f
+        else -> 1f
+    }
     val iconScale by animateFloatAsState(
-        targetValue = if (isActive) 1.08f else 1f,
+        targetValue = targetScale,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
@@ -100,46 +110,44 @@ fun BottomBarItem(
         label = "bottomBarIconScale"
     )
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxHeight()
             .clip(CircleShape)
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
                 selected = isActive
-                if (props.contentDescription != props.label) {
-                    contentDescription = props.contentDescription
-                }
+                contentDescription = props.contentDescription
             }
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
-                enabled = !isActive,
-                onClick = onClick
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            painter = if (isActive) props.activeIcon else props.inactiveIcon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier
-                .size(NAV_ICON_SIZE)
-                .graphicsLayer {
-                    scaleX = iconScale
-                    scaleY = iconScale
+                onClick = {
+                    if (!isActive) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onClick()
+                    }
                 }
-        )
-        Spacer(Modifier.height(3.dp))
-        Text(
-            text = props.label,
-            color = tint,
-            fontSize = 11.sp,
-            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Crossfade(
+            targetState = isActive,
+            animationSpec = tween(durationMillis = 220),
+            label = "bottomBarIconCrossfade"
+        ) { active ->
+            Icon(
+                painter = if (active) props.activeIcon else props.inactiveIcon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier
+                    .size(NAV_ICON_SIZE)
+                    .graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    }
+            )
+        }
     }
 }
 
@@ -159,24 +167,32 @@ fun BottomBar(
 
     AnimatedVisibility(
         visible = isShown && items.isNotEmpty(),
-        enter = slideInVertically { it } + fadeIn(),
-        exit = slideOutVertically { it } + fadeOut()
+        enter = slideInVertically(
+            animationSpec = spring(
+                dampingRatio = 0.82f,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        ) { it } + fadeIn(tween(220)) + scaleIn(initialScale = 0.92f, animationSpec = tween(220)),
+        exit = slideOutVertically(
+            animationSpec = tween(200)
+        ) { it } + fadeOut(tween(180)) + scaleOut(targetScale = 0.92f, animationSpec = tween(180))
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 10.dp),
+                .padding(horizontal = 24.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center
         ) {
             BoxWithConstraints(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(66.dp)
+                    .fillMaxWidth(0.74f)
+                    .widthIn(min = 210.dp, max = 264.dp)
+                    .height(60.dp)
                     .shadow(
-                        color = Color.Black.copy(alpha = 0.14f),
+                        color = Color.Black.copy(alpha = 0.16f),
                         offsetY = 8.dp,
-                        blurRadius = 20.dp,
+                        blurRadius = 22.dp,
                         borderRadius = 999f
                     )
                     .clip(CircleShape)
@@ -185,24 +201,54 @@ fun BottomBar(
                     .padding(5.dp)
             ) {
                 val slotWidth = maxWidth / items.size
-                val targetOffset = slotWidth * selectedIndex
-                val animatedOffset by animateDpAsState(
-                    targetValue = targetOffset,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    ),
-                    label = "bottomBarPillOffset"
+                val tabTransition = updateTransition(
+                    targetState = selectedIndex,
+                    label = "bottomBarTabTransition"
                 )
 
-                // Sliding active pill indicator
+                val pillStart by tabTransition.animateDp(
+                    transitionSpec = {
+                        if (targetState > initialState) {
+                            spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)
+                        } else {
+                            spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium)
+                        }
+                    },
+                    label = "bottomBarPillStart"
+                ) { idx -> slotWidth * idx }
+
+                val pillEnd by tabTransition.animateDp(
+                    transitionSpec = {
+                        if (targetState > initialState) {
+                            spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium)
+                        } else {
+                            spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)
+                        }
+                    },
+                    label = "bottomBarPillEnd"
+                ) { idx -> slotWidth * (idx + 1) }
+
+                val renderedStart = minOf(pillStart, pillEnd)
+                val renderedWidth = (maxOf(pillStart, pillEnd) - renderedStart).coerceAtLeast(slotWidth * 0.9f)
+
+                // Liquid-elastic gradient active pill
                 Box(
                     modifier = Modifier
-                        .width(slotWidth)
+                        .offset { IntOffset(x = renderedStart.roundToPx(), y = 0) }
+                        .width(renderedWidth)
                         .fillMaxHeight()
-                        .offset { IntOffset(x = animatedOffset.roundToPx(), y = 0) }
+                        .shadow(
+                            color = MaterialTheme.colors.primary.copy(alpha = 0.34f),
+                            offsetY = 3.dp,
+                            blurRadius = 10.dp,
+                            borderRadius = 999f
+                        )
                         .clip(CircleShape)
-                        .background(colors.bottomBarActivePill)
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(colors.ctaGradientStart, colors.ctaGradientEnd)
+                            )
+                        )
                         .zIndex(1f)
                 )
 

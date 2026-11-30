@@ -198,7 +198,6 @@ class CreateFoodViewModel(
             else -> null
         }
         val categoryError = if (current.categoryId == null) "Please select a category" else null
-        val descriptionError = if (trimmedDescription.isEmpty()) "Description is required" else null
         val imageError = if (pickedUri == null && current.existingImgUri.isBlank()) {
             "Please choose a food image"
         } else null
@@ -206,7 +205,6 @@ class CreateFoodViewModel(
         if (nameError != null ||
             priceError != null ||
             categoryError != null ||
-            descriptionError != null ||
             imageError != null
         ) {
             _uiState.update {
@@ -214,7 +212,7 @@ class CreateFoodViewModel(
                     nameError = nameError,
                     priceError = priceError,
                     categoryError = categoryError,
-                    descriptionError = descriptionError,
+                    descriptionError = null,
                     imageError = imageError
                 )
             }

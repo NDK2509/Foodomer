@@ -228,4 +228,27 @@ class CreateFoodViewModelTest {
         assertEquals(setOf(MealType.DINNER), saved.mealTypes)
         assertFalse(viewModel.uiState.value.isSaving)
     }
+
+    @Test
+    fun saveFood_withEmptyDescription_succeedsBecauseNotesAreOptional() = runTest(testDispatcher) {
+        val foodDao = FakeFoodDAO()
+        val categoryDao = FakeCategoryDAO(listOf(Category(1, "Lunch", "Midday")))
+        val viewModel = CreateFoodViewModel(
+            FoodRepository(foodDao, testDispatcher),
+            CategoryRepository(categoryDao, testDispatcher)
+        )
+
+        viewModel.setName("Banh Mi")
+        viewModel.setPrice("25000")
+        viewModel.setCategoryId(1)
+        viewModel.setDescription("   ")
+        viewModel.setExistingImgUri("file:///banhmi.jpg")
+        viewModel.saveFood { _: Uri -> null }
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.descriptionError)
+        assertEquals(1, foodDao.items.value.size)
+        assertEquals("", foodDao.items.value.first().description)
+        assertEquals(CreateFoodEvent.Saved("Banh Mi", isEdit = false), viewModel.events.first())
+    }
 }

@@ -23,11 +23,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.foodomer.ui.theme.FoodomerTheme
 import com.example.foodomer.ui.theme.FoodomerThemeTokens
+import com.example.foodomer.utils.ThousandDotVisualTransformation
 
 @Composable
 fun CommonTextInput(
@@ -44,6 +46,11 @@ fun CommonTextInput(
     type: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = if (type == KeyboardType.Number) {
+        ThousandDotVisualTransformation
+    } else {
+        VisualTransformation.None
+    },
     isError: Boolean = false,
     errorMessage: String? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
@@ -64,7 +71,13 @@ fun CommonTextInput(
         }
         OutlinedTextField(
             value = value,
-            onValueChange = onChange,
+            onValueChange = { updated ->
+                if (type == KeyboardType.Number) {
+                    onChange(updated.filter { it.isDigit() })
+                } else {
+                    onChange(updated)
+                }
+            },
             placeholder = placeholder,
             enabled = enabled,
             singleLine = singleLine,
@@ -73,6 +86,7 @@ fun CommonTextInput(
             isError = hasError,
             leadingIcon = leadingIcon,
             trailingIcon = trailingIcon,
+            visualTransformation = visualTransformation,
             textStyle = textStyle.merge(
                 TextStyle(
                     fontWeight = FontWeight.Medium,

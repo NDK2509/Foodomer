@@ -289,7 +289,7 @@ fun CreateFoodScreen(
                             imeAction = ImeAction.Next,
                             isError = uiState.priceError != null,
                             errorMessage = uiState.priceError,
-                            placeholder = { Text("e.g., 55000") },
+                            placeholder = { Text("e.g., 55.000") },
                             trailingIcon = {
                                 Text(
                                     text = "đ",
@@ -457,7 +457,7 @@ fun CreateFoodScreen(
                         Spacer(Modifier.height(16.dp))
 
                         Text(
-                            text = "Notes & description",
+                            text = "Notes & description (optional)",
                             color = MaterialTheme.colors.onBackground,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold

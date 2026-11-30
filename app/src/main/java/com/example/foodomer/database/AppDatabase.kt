@@ -47,9 +47,11 @@ abstract class AppDatabase : RoomDatabase() {
         private var Instance: AppDatabase? = null
 
         fun getInstance(context: Context): AppDatabase {
+            val appContext = context.applicationContext
             return Instance ?: synchronized(this) {
-                Room.databaseBuilder(context, AppDatabase::class.java, "FoodomerDB")
+                Room.databaseBuilder(appContext, AppDatabase::class.java, "FoodomerDB")
                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addCallback(SampleDataSeeder.callback(appContext))
                     .build()
                     .also { Instance = it }
             }

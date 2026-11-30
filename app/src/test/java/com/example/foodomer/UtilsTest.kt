@@ -1,6 +1,8 @@
 package com.example.foodomer
 
+import androidx.compose.ui.text.AnnotatedString
 import com.example.foodomer.navigation.Destinations
+import com.example.foodomer.utils.ThousandDotVisualTransformation
 import com.example.foodomer.utils.capitalize
 import com.example.foodomer.utils.deleteImageByUri
 import com.example.foodomer.utils.formatCommonDate
@@ -24,6 +26,26 @@ class UtilsTest {
         assertEquals("500", 500.thousandGroupByDot())
         assertEquals("12.500", 12_500.thousandGroupByDot())
         assertEquals("1.500.000", 1_500_000.thousandGroupByDot())
+    }
+
+    @Test
+    fun thousandDotVisualTransformation_formatsDigitsAndMapsOffsets() {
+        assertEquals("", ThousandDotVisualTransformation.filter(AnnotatedString("")).text.text)
+        assertEquals("500", ThousandDotVisualTransformation.filter(AnnotatedString("500")).text.text)
+
+        val fourDigits = ThousandDotVisualTransformation.filter(AnnotatedString("5500"))
+        assertEquals("5.500", fourDigits.text.text)
+        assertEquals(0, fourDigits.offsetMapping.originalToTransformed(0))
+        assertEquals(2, fourDigits.offsetMapping.originalToTransformed(1))
+        assertEquals(5, fourDigits.offsetMapping.originalToTransformed(4))
+        assertEquals(1, fourDigits.offsetMapping.transformedToOriginal(1))
+        assertEquals(1, fourDigits.offsetMapping.transformedToOriginal(2))
+        assertEquals(4, fourDigits.offsetMapping.transformedToOriginal(5))
+
+        val sevenDigits = ThousandDotVisualTransformation.filter(AnnotatedString("1250000"))
+        assertEquals("1.250.000", sevenDigits.text.text)
+        assertEquals(9, sevenDigits.offsetMapping.originalToTransformed(7))
+        assertEquals(7, sevenDigits.offsetMapping.transformedToOriginal(9))
     }
 
     @Test

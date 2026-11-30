@@ -1,27 +1,46 @@
 package com.example.foodomer.ui.components.core
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Icon
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.foodomer.ui.theme.OrangePrimary
-import com.example.foodomer.utils.getScreenWidth
+import com.example.foodomer.ui.theme.DEFAULT_PADDING
+import com.example.foodomer.ui.theme.FoodomerTheme
+import com.example.foodomer.ui.theme.FoodomerThemeTokens
+
+data class Option<V>(
+    val name: String,
+    val value: V
+)
 
 @Composable
 fun <V> ScrollSelectionBox(
@@ -29,114 +48,168 @@ fun <V> ScrollSelectionBox(
     onValueChange: (V) -> Unit,
     modifier: Modifier = Modifier,
     textModifier: Modifier = Modifier,
-    activeColor: Color = OrangePrimary,
-    inactiveColor: Color = Color.Black,
-    orientation: Orientation = Orientation.Vertical,
+    selectedValue: V? = null,
+    activeColor: Color = MaterialTheme.colors.primary,
+    inactiveColor: Color = FoodomerThemeTokens.colors.textSecondary,
+    orientation: Orientation = Orientation.Vertical
 ) {
-    var currentIndex by remember { mutableStateOf(0) }
-    var chosenValue by remember { mutableStateOf(options[currentIndex].value) }
-    val scrollState = rememberScrollState()
-    val screenWidth = getScreenWidth()
-    val verticalOptionPx = with(LocalDensity.current) { 20.dp.toPx().toInt() }
-    val horizontalOptionPx = with(LocalDensity.current) { (screenWidth / 5).dp.toPx().toInt() }
-    val gapBetween2Options = if (orientation == Orientation.Vertical) verticalOptionPx else horizontalOptionPx
-
-    LaunchedEffect(null) {
-        onValueChange(chosenValue)
+    if (options.isEmpty()) {
+        Box(
+            modifier = modifier.padding(12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "No options available",
+                color = inactiveColor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+        return
     }
-    
-    LaunchedEffect(scrollState.value) {
-        val nextIndex = scrollState.value / gapBetween2Options
-        if ( nextIndex != currentIndex && nextIndex < options.size) {
-            currentIndex = nextIndex
-            chosenValue = options[nextIndex].value
-            onValueChange(chosenValue)
+
+    val selectedIndex = if (selectedValue != null) {
+        options.indexOfFirst { it.value == selectedValue }.takeIf { it >= 0 } ?: 0
+    } else {
+        0
+    }
+
+    // Ensure callers receive a valid default selection when none is selected yet.
+    LaunchedEffect(options, selectedValue) {
+        val targetIdx = if (selectedValue != null) {
+            options.indexOfFirst { it.value == selectedValue }
+        } else {
+            -1
+        }
+        if (selectedValue == null || targetIdx < 0) {
+            onValueChange(options[0].value)
         }
     }
-    Column(
-        modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            Icons.Filled.ArrowDropDown,
-            "",
-            tint = OrangePrimary,
-            modifier = Modifier.size(40.dp)
-        )
 
-        when (orientation) {
-            Orientation.Vertical -> {
-                Column(
-                    modifier =
-                        Modifier
-                            .height(80.dp)
-                            .verticalScroll(scrollState),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    options.mapIndexed { index, it ->
-                        val isActive = currentIndex == index
-                        Text(
-                            it.name,
-                            color = if (isActive) activeColor else inactiveColor,
-                            fontSize = (if (isActive) 20 else 15).sp,
-                            fontWeight = FontWeight.Bold,
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 1,
-                            modifier = textModifier
-                        )
-                        Spacer(Modifier.height(5.dp))
-                    }
-
-                    Spacer(Modifier.height(50.dp))
+    when (orientation) {
+        Orientation.Horizontal -> {
+            val listState = rememberLazyListState()
+            LaunchedEffect(selectedIndex, options.size) {
+                if (selectedIndex in options.indices) {
+                    listState.animateScrollToItem(selectedIndex)
                 }
             }
-            Orientation.Horizontal -> {
-                val textWidth = (screenWidth / 5).dp
-                val paddingStart = (screenWidth / 2).dp - textWidth / 2
 
-                Row(
-                    modifier =
-                        Modifier
-                            .padding(start = paddingStart)
-                            .horizontalScroll(scrollState),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+            LazyRow(
+                state = listState,
+                modifier = modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = DEFAULT_PADDING),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                itemsIndexed(
+                    items = options,
+                    key = { index, option -> option.value ?: "opt_$index" }
+                ) { index, option ->
+                    SelectionChip(
+                        label = option.name,
+                        isSelected = index == selectedIndex,
+                        activeColor = activeColor,
+                        inactiveColor = inactiveColor,
+                        textModifier = textModifier,
+                        onClick = { onValueChange(option.value) }
+                    )
+                }
+            }
+        }
+
+        Orientation.Vertical -> {
+            val extendedColors = FoodomerThemeTokens.colors
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colors.surface)
+                    .border(1.dp, extendedColors.cardBorder, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    options.mapIndexed { index, it ->
-                        val isActive = currentIndex == index
-                        Text(
-                            it.name,
-                            color = if (isActive) activeColor else inactiveColor,
-                            fontSize = (if (isActive) 20 else 15).sp,
-                            fontWeight = FontWeight.Bold,
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 1,
-                            textAlign = TextAlign.Center,
-                            modifier = textModifier.width(textWidth)
+                    options.forEachIndexed { index, option ->
+                        SelectionChip(
+                            label = option.name,
+                            isSelected = index == selectedIndex,
+                            activeColor = activeColor,
+                            inactiveColor = inactiveColor,
+                            textModifier = textModifier,
+                            onClick = { onValueChange(option.value) }
                         )
-                        Spacer(Modifier.width(10.dp))
                     }
-                    Spacer(Modifier.width(textWidth * 2))
                 }
             }
         }
     }
 }
 
-@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun SelectionChip(
+    label: String,
+    isSelected: Boolean,
+    activeColor: Color,
+    inactiveColor: Color,
+    textModifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val extendedColors = FoodomerThemeTokens.colors
+    val bgColor = if (isSelected) extendedColors.cardAccent else MaterialTheme.colors.surface
+    val borderColor = if (isSelected) activeColor else extendedColors.cardBorder
+    val borderWidth = if (isSelected) 1.5.dp else 1.dp
+
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .semantics {
+                role = Role.Tab
+                selected = isSelected
+            }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .heightIn(min = 38.dp)
+                .clip(CircleShape)
+                .background(bgColor)
+                .border(borderWidth, borderColor, CircleShape)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                color = if (isSelected) activeColor else inactiveColor,
+                fontSize = 14.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                modifier = textModifier
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
 @Composable
 fun PreviewScrollSelectionBox() {
-    ScrollSelectionBox(
-        options = listOf(
-            Option("B", 1),
-            Option("Lunch", 2),
-            Option("Dinner", 3),
-            Option("Breakfast", 3),
-            Option("Breakfast", 3),
-        ),
-        onValueChange = {},
-        orientation = Orientation.Horizontal
-    )
+    FoodomerTheme {
+        ScrollSelectionBox(
+            options = listOf(
+                Option("Breakfast", 1),
+                Option("Lunch", 2),
+                Option("Dinner", 3),
+                Option("Snacks", 4)
+            ),
+            selectedValue = 2,
+            onValueChange = {},
+            orientation = Orientation.Horizontal
+        )
+    }
 }

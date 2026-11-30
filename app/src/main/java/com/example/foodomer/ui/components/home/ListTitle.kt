@@ -1,10 +1,18 @@
 package com.example.foodomer.ui.components.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
+import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -12,80 +20,84 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.foodomer.R
-import com.example.foodomer.ui.theme.OrangePrimary
+import com.example.foodomer.ui.theme.FoodomerTheme
+import com.example.foodomer.ui.theme.FoodomerThemeTokens
 
 @Composable
 fun AddButton(
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    contentDescription: String = "Add item"
 ) {
-    Row(
-        modifier =
-            Modifier
-                .clickable {
-                    onClick()
-                }
-                .width(80.dp)
-                .clip(RoundedCornerShape(5.dp))
-                .border(2.dp, OrangePrimary, RoundedCornerShape(5.dp))
-                .padding(5.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
+    val extendedColors = FoodomerThemeTokens.colors
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .semantics { role = Role.Button }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(
-            Icons.Default.Add,
-            "",
-            tint = OrangePrimary,
-            modifier = Modifier.height(20.dp).aspectRatio(1f)
-        )
-        Text("Add", color = OrangePrimary, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(extendedColors.cardAccent)
+                .border(1.dp, extendedColors.cardAccentBorder, CircleShape)
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colors.primary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "Add",
+                color = MaterialTheme.colors.primary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp
+            )
+        }
     }
 }
 
 @Composable
 fun ListTitle(
     label: String,
-    iconPainter: Painter = painterResource(R.drawable.icon_angle_right),
-    onClick: () -> Unit = {},
-    onAddClick: () -> Unit = {}
+    modifier: Modifier = Modifier,
+    onAddClick: () -> Unit = {},
+    addContentDescription: String = "Add $label"
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            modifier =
-                Modifier
-                    .padding(vertical = 10.dp)
-                    .clickable { onClick() }
-                    .semantics { Role.Button },
-        ) {
-            Text(label, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.Black)
-            Icon(
-                iconPainter,
-                "",
-                tint = Color.Black,
-                modifier = Modifier.width(20.dp).aspectRatio(1f)
-            )
-        }
-        AddButton(onAddClick)
+        Text(
+            text = label,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colors.onBackground
+        )
+        AddButton(
+            onClick = onAddClick,
+            contentDescription = addContentDescription
+        )
     }
 }
 
-@Preview
+@Preview(showBackground = true)
 @Composable
 fun ReviewListTitle() {
-    ListTitle("Category")
+    FoodomerTheme {
+        ListTitle("Categories")
+    }
 }

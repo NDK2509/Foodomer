@@ -1,6 +1,11 @@
 package com.example.foodomer.database.entities
 
-import androidx.room.*
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import androidx.room.Relation
 import com.example.foodomer.utils.now
 
 @Entity(
@@ -13,6 +18,9 @@ import com.example.foodomer.utils.now
             onDelete = ForeignKey.CASCADE,
             onUpdate = ForeignKey.CASCADE
         )
+    ],
+    indices = [
+        Index("food_id")
     ]
 )
 data class History(
@@ -35,4 +43,11 @@ data class HistoryWithFood(
         entityColumn = "id"
     )
     val food: Food
+)
+
+data class FoodPickCount(
+    @ColumnInfo(name = "food_id")
+    val foodId: Int,
+    @ColumnInfo(name = "pick_count")
+    val count: Int
 )

@@ -1,34 +1,42 @@
 package com.example.foodomer.ui.components.home
 
-import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.foodomer.database.entities.Food
 import com.example.foodomer.ui.components.core.DeleteButton
-import com.example.foodomer.ui.theme.LightOrange
-import com.example.foodomer.ui.theme.OrangePrimary
+import com.example.foodomer.ui.components.core.FoodAsyncImage
+import com.example.foodomer.ui.theme.FoodomerTheme
+import com.example.foodomer.ui.theme.FoodomerThemeTokens
 import com.example.foodomer.utils.thousandGroupByDot
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -36,104 +44,136 @@ import com.example.foodomer.utils.thousandGroupByDot
 fun FoodItem(
     food: Food,
     modifier: Modifier = Modifier,
+    categoryName: String? = null,
+    pickCount: Int = 0,
     onClick: () -> Unit = {},
     onDelete: () -> Unit = {}
 ) {
-    var isLongPressed by remember { mutableStateOf(false) }
+    var isLongPressed by remember(food.id) { mutableStateOf(false) }
+    val colors = FoodomerThemeTokens.colors
+    val cardShape = RoundedCornerShape(18.dp)
+
     Row(
-        modifier =
-        modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(85.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(LightOrange)
-                .combinedClickable(
-                    onClick = {
-                        if (isLongPressed) {
-                            isLongPressed = false
-                        } else {
-                            onClick()
-                        }
-                    },
-                    onLongClick = {
-                        isLongPressed = true
+            .clip(cardShape)
+            .background(MaterialTheme.colors.surface)
+            .border(1.dp, colors.cardBorder, cardShape)
+            .combinedClickable(
+                onClick = {
+                    if (isLongPressed) {
+                        isLongPressed = false
+                    } else {
+                        onClick()
                     }
-                )
-                .padding(start = 30.dp, end = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                },
+                onLongClick = {
+                    isLongPressed = !isLongPressed
+                }
+            )
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AsyncImage(
-            Uri.parse(food.img),
-            "",
-            modifier =
-                Modifier
-                    .width(65.dp)
-                    .aspectRatio(1f)
-                    .clip(CircleShape)
-                    .border(1.dp, OrangePrimary, CircleShape),
-            contentScale = ContentScale.Crop
+        FoodAsyncImage(
+            uriString = food.img,
+            contentDescription = food.name,
+            modifier = Modifier
+                .size(68.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .border(1.dp, colors.cardBorder, RoundedCornerShape(14.dp))
         )
+
         Column(
-            modifier = Modifier.fillMaxWidth(0.5f),
+            modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                food.name,
-                color = Color.Black,
+                text = food.name,
+                color = MaterialTheme.colors.onSurface,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1
             )
+            Spacer(Modifier.height(3.dp))
             Text(
-                "${food.price.thousandGroupByDot()} đ",
-                color = Color.Red,
+                text = "${food.price.thousandGroupByDot()} đ",
+                color = MaterialTheme.colors.primary,
                 fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.ExtraBold
             )
-        }
-        Column(
-            modifier = Modifier.fillMaxHeight().fillMaxWidth().padding(vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            AnimatedVisibility (
-                isLongPressed,
-                enter = slideInVertically(),
-                exit = slideOutVertically() + fadeOut()
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
+            if (!categoryName.isNullOrBlank()) {
+                Spacer(Modifier.height(5.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.surfaceVariant)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
-                    DeleteButton(onDelete)
+                    Text(
+                        text = categoryName,
+                        color = colors.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
-            AnimatedVisibility (
-                !isLongPressed,
-                enter = slideInVertically(),
-                exit = slideOutVertically() + fadeOut()
-            ) {
-                Text("You have enjoyed 99 times!", color = Color.Black, fontSize = 8.sp, modifier = Modifier.offset(0.dp, 0.dp))
+        }
+
+        Crossfade(
+            targetState = isLongPressed,
+            animationSpec = tween(durationMillis = 180),
+            label = "foodItemActionCrossfade"
+        ) { showDelete ->
+            if (showDelete) {
+                DeleteButton(
+                    onDelete = {
+                        isLongPressed = false
+                        onDelete()
+                    },
+                    contentDescription = "Delete ${food.name}"
+                )
+            } else {
+                val isNew = pickCount <= 0
+                val pickLabel = if (isNew) "New" else "${pickCount}x"
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (isNew) colors.cardAccent else colors.surfaceVariant)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = pickLabel,
+                        color = if (isNew) MaterialTheme.colors.primary else colors.textSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }
 }
 
-@Preview
+@Preview(showBackground = true)
 @Composable
 fun PreviewFoodItem() {
-    FoodItem(
-        Food(
-            0,
-            0,
-            "Cu ke ngoc",
-            9999999,
-            "https://www.google.com/url?sa=i&url=https%3A%2F%2Fdepositphotos.com%2Fvector-images%2Fleek-cute-cartoon.html&psig=AOvVaw3dYypkjOHocO55o--csoLs&ust=1684775648244000&source=images&cd=vfe&ved=0CBEQjRxqFwoTCIjUqMj0hv8CFQAAAAAdAAAAABAD",
-            ""
+    FoodomerTheme {
+        FoodItem(
+            food = Food(
+                id = 1,
+                categoryId = 1,
+                name = "Pho Bo Ha Noi",
+                price = 55000,
+                img = "",
+                description = "Hot beef noodle soup"
+            ),
+            categoryName = "Breakfast",
+            pickCount = 4
         )
-    )
+    }
 }

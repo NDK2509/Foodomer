@@ -5,22 +5,33 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.foodomer.MainApplication
-import com.example.foodomer.ui.viewmodels.*
+import com.example.foodomer.ui.viewmodels.CreateCategoryViewModel
+import com.example.foodomer.ui.viewmodels.CreateFoodViewModel
+import com.example.foodomer.ui.viewmodels.FoodDetailsViewModel
+import com.example.foodomer.ui.viewmodels.HomeViewModel
+import com.example.foodomer.ui.viewmodels.MapViewModel
+import com.example.foodomer.ui.viewmodels.RandomHistoryViewModel
+import com.example.foodomer.ui.viewmodels.RandomizerViewModel
+import com.example.foodomer.ui.viewmodels.ShareImportViewModel
+import com.example.foodomer.ui.viewmodels.TournamentViewModel
 
 object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer {
+            val container = getApplication().container
             HomeViewModel(
-                getApplication().container.foodRepository,
-                getApplication().container.categoryRepository
+                container.foodRepository,
+                container.categoryRepository,
+                container.historyRepository
             )
         }
 
         initializer {
+            val container = getApplication().container
             RandomizerViewModel(
-                getApplication().container.foodRepository,
-                getApplication().container.categoryRepository,
-                getApplication().container.historyRepository
+                container.foodRepository,
+                container.categoryRepository,
+                container.historyRepository
             )
         }
 
@@ -45,8 +56,33 @@ object AppViewModelProvider {
         }
 
         initializer {
+            val container = getApplication().container
             RandomHistoryViewModel(
-                getApplication().container.historyRepository
+                container.historyRepository,
+                container.categoryRepository
+            )
+        }
+
+        initializer {
+            ShareImportViewModel(
+                getApplication().container.importFoodUseCase
+            )
+        }
+
+        initializer {
+            val container = getApplication().container
+            MapViewModel(
+                container.foodRepository,
+                container.categoryRepository
+            )
+        }
+
+        initializer {
+            val container = getApplication().container
+            TournamentViewModel(
+                container.foodRepository,
+                container.categoryRepository,
+                container.historyRepository
             )
         }
     }

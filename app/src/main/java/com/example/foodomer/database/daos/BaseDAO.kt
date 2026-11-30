@@ -20,5 +20,5 @@ interface BaseDAO<E, ID> {
 }
 
 interface SoftDelete<ID> {
-    fun softDelete(id: ID)
+    suspend fun softDelete(id: ID)
 }

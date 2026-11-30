@@ -32,8 +32,29 @@ data class Food(
     @ColumnInfo(name = "created_at")
     val createdAt: Long = now().time,
     @ColumnInfo(name = "updated_at")
-    val updatedAt: Long? = null
-)
+    val updatedAt: Long? = null,
+    @ColumnInfo(name = "restaurant_name", defaultValue = "")
+    val restaurantName: String = "",
+    @ColumnInfo(name = "address", defaultValue = "")
+    val address: String = "",
+    @ColumnInfo(name = "latitude")
+    val latitude: Double? = null,
+    @ColumnInfo(name = "longitude")
+    val longitude: Double? = null,
+    @ColumnInfo(name = "meal_types", defaultValue = "")
+    val mealTypes: Set<MealType> = emptySet()
+) {
+    val hasCoordinates: Boolean
+        get() = latitude != null &&
+            longitude != null &&
+            latitude.isFinite() &&
+            longitude.isFinite() &&
+            latitude in -90.0..90.0 &&
+            longitude in -180.0..180.0
+
+    val hasDirectionsTarget: Boolean
+        get() = hasCoordinates || address.isNotBlank() || restaurantName.isNotBlank()
+}
 
 data class FoodWithCategory(
     @Embedded

@@ -1,34 +1,48 @@
 package com.example.foodomer.ui.components.home
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.foodomer.ui.theme.OrangePrimary
+import com.example.foodomer.ui.theme.FoodomerTheme
+import com.example.foodomer.ui.theme.FoodomerThemeTokens
 
 @Composable
 fun WelcomeParagraph(
-    username: String
+    title: String = "What are you craving?",
+    subtitle: String = "Pick a dish or let the wheel decide"
 ) {
-    val fontSizeLarge = 32.sp
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            color = MaterialTheme.colors.onBackground,
+            style = MaterialTheme.typography.h5,
+            fontSize = 25.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = subtitle,
+            color = FoodomerThemeTokens.colors.textSecondary,
+            style = MaterialTheme.typography.body2,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
 
-    Column {
-        Row(
-           modifier = Modifier.padding(start = 10.dp)
-        ) { Text("Hi,", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = fontSizeLarge) }
-        Row(
-            modifier = Modifier.padding(start = 40.dp)
-        ) { Text(username, color = OrangePrimary, fontWeight = FontWeight.Bold, fontSize = fontSizeLarge) }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            Text("Welcome to ", color = Color.Black, fontWeight = FontWeight.Bold)
-            Text("FOODOMER!", color = OrangePrimary, fontWeight = FontWeight.Bold)
-        }
+@Preview(showBackground = true)
+@Composable
+fun WelcomeParagraphPreview() {
+    FoodomerTheme {
+        WelcomeParagraph()
     }
 }
